@@ -11,6 +11,11 @@ import type {
   AutorouterProgressEvent,
 } from "./GenericLocalAutorouter"
 import type { SimpleRouteJson, SimplifiedPcbTrace } from "./SimpleRouteJson"
+
+/** Step durations range from microseconds to seconds, so yield by elapsed time
+ * rather than step count. A single step longer than this still blocks. */
+const MAX_SLICE_MS = 50
+
 /** Adapter preserves board coordinates (mm, +X right, +Y up). A failed planar
  * solve emits an error; it never falls back to a router that can insert vias. */
 export class BusLanesAutorouter implements GenericLocalAutorouter {
@@ -61,10 +66,11 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
     const tick = () => {
       if (!this.isRouting) return
       try {
-        for (
-          let i = 0;
-          i < 200 && !this.solver.solved && !this.solver.failed;
-          i++
+        const sliceStartMs = performance.now()
+        while (
+          performance.now() - sliceStartMs < MAX_SLICE_MS &&
+          !this.solver.solved &&
+          !this.solver.failed
         )
           this.solver.step()
         if (this.solver.failed) {
