@@ -61,10 +61,11 @@ export class BusLanesAutorouter implements GenericLocalAutorouter {
     const tick = () => {
       if (!this.isRouting) return
       try {
-        for (
-          let i = 0;
-          i < 200 && !this.solver.solved && !this.solver.failed;
-          i++
+        const startTime = Date.now()
+        while (
+          Date.now() - startTime < 250 &&
+          !this.solver.failed &&
+          !this.solver.solved
         )
           this.solver.step()
         if (this.solver.failed) {
