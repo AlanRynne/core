@@ -2,14 +2,14 @@ import { expect, spyOn, test } from "bun:test"
 import { BusLanesPipelineSolver } from "@tscircuit/bus-lanes-solver"
 import { BusLanesAutorouter } from "lib/utils/autorouting/BusLanesAutorouter"
 
-test("bus lanes reports progress after 50 ms of slow solver steps", async () => {
+test("bus lanes reports progress after 250 ms of slow solver steps", async () => {
   let clockMs = 0
-  const now = spyOn(performance, "now").mockImplementation(() => clockMs)
+  const now = spyOn(Date, "now").mockImplementation(() => clockMs)
   const step = spyOn(
     BusLanesPipelineSolver.prototype,
     "step",
   ).mockImplementation(() => {
-    clockMs += 20
+    clockMs += 100
   })
 
   try {
@@ -29,7 +29,7 @@ test("bus lanes reports progress after 50 ms of slow solver steps", async () => 
       autorouter.start()
     })
 
-    // Steps end at 20, 40 and 60 ms; the third one crosses the 50 ms limit.
+    // Steps end at 100, 200 and 300 ms; the third one passes the 250 ms limit.
     expect(step).toHaveBeenCalledTimes(3)
   } finally {
     step.mockRestore()
